@@ -1,131 +1,145 @@
-# Basic Usage
+# Basic usage
 
-After installation the usage is like this:
+After installation:
 
-    bear -- <your-build-command>
+```
+bear -- <your-build-command>
+```
 
-The output file called `compile_commands.json` is saved in the current directory.
+The output file `compile_commands.json` is saved in the current directory.
 
-For more options you can check the man page or pass `--help` parameter.
+For more options, run `bear --help` or see the man page.
 
 ## Example
 
-Suppose you have a `Makefile` and compile your project with the following command:
+If you compile your project with:
 
-    make -j4
+```
+make -j4
+```
 
-Then you'd just need to invoke bear as follows:
+Then run:
 
-    bear -- make -j4
+```
+bear -- make -j4
+```
+
+## Subcommands
+
+Bear can operate in three modes:
+
+```
+bear [OPTIONS] [--] <BUILD_COMMAND>         # combined: intercept + semantic (default)
+bear intercept [OPTIONS] [--] <BUILD_COMMAND>  # intercept only, writes events.json
+bear semantic [OPTIONS]                     # semantic only, reads events.json
+```
+
+The combined mode is what most users need. The split modes are useful for debugging or when the build and analysis must happen separately.
+
+## Options
+
+| Flag | Description |
+|---|---|
+| `-c, --config <FILE>` | Path to YAML configuration file |
+| `-o, --output <FILE>` | Output file path (default: `compile_commands.json`) |
+| `-a, --append` | Append to existing output instead of overwriting |
+| `-h, --help` | Print help |
+| `-V, --version` | Print version |
+
+Pass Bear's own options **before** `--`. Everything after `--` is the build command.
 
 ## Limitations
 
-Bear uses operating system features to intercept process executions during the build process. Which means it is unaware about the build system. It records only those executions which it were happen during the build process. (It does not read the build description (`Makefile`, `CMakeLists.txt`, etc..), but it intercepts the commands were executed.)
+Bear intercepts process executions during the build. It does not read build descriptions (`Makefile`, `CMakeLists.txt`, etc.). This means:
 
-It implies if your build breaks and the build process stops. The output will contains only those execution which was happened. (Future ones is not visible to it.) And if you restart the build, and it resumes the build (and do not recompile the already compiled) those element will be missing from the output.
+- If your build is incremental and skips already-compiled files, those files will be missing from the output. Clean your build first (`make clean`) or use `--append`.
+- If your build breaks partway through, only commands that already executed will appear.
+- Bear cannot intercept builds that happen inside a Docker container if Bear itself runs outside. Run Bear inside the container.
 
-* One solution for it is to force your build system to recompile everything.
-* The other one is to ask Bear to append the current run results to an existing ones.
+## Cross compilers
 
-# Cross Compilers
+Cross compilers work with Bear. The catch is that Bear may not recognize the compiler name automatically. Use a [configuration file](Configuration) to add compiler hints:
 
-Cross compilers should work with Bear. If Bear works with a native compiler then it should work with a cross compiler too. The only catch is that Bear does not know the compiler name to recognize it, so you need to configure the compiler names. (Read about the configuration file in `man citnames`.)
+```yaml
+schema: "4.1"
+compilers:
+  - path: /usr/bin/arm-linux-gnueabi-gcc
+    as: gcc
+```
 
-# Multilib Issues
+## Compiler wrappers
 
-Multilib is one of the solutions allowing users to run applications built for various application binary interfaces (ABIs) of the same architecture. The most common use of multilib is to run 32-bit applications on 64-bit kernel.
+Bear recognizes these wrapper tools and handles them correctly:
 
-For OS-es which are using the _preload_ mode to intercept the executed commands, a small tune is needed. Need to compile `libexec.so` library for 32-bit and for 64-bit too. Then install these libraries to the OS preferred multilib directories. The `libexec.so` path value has to be a single path, that matches both. (The match can be achieved by the `$LIB` token expansion from the dynamic loader. See `man ld.so` for more.) The `INSTALL.md` file has a section which explains the how the build command should look like to enable the multilib build. Pay attention for the section, which describes the value of `CMAKE_INSTALL_LIBDIR`.
+- [ccache](https://ccache.dev/)
+- [distcc](http://distcc.org/)
+- [sccache](https://github.com/mozilla/sccache)
+- MPI wrappers ([OpenMPI](https://www.open-mpi.org/), [MPICH](https://www.mpich.org/))
+- [CUDA nvcc](https://docs.nvidia.com/cuda/cuda-compiler-driver-nvcc/index.html)
 
-First, build and install the project for a 32 bit machine:
+## Interception modes
 
-    cd ~/build32
-    cmake -DCMAKE_C_COMPILER_ARG1="-m32" -DENABLE_MULTILIB=ON -DCMAKE_INSTALL_LIBDIR=lib/i386-linux-gnu "$BEAR_SOURCE_DIR"
-    make all -j8
-    make install
+Bear has two interception methods. The mode can be set in the [configuration file](Configuration):
 
-Second, build and install the project for 64 bit machine:
+- **Preload** (default on Linux/BSD): Uses `LD_PRELOAD` to inject a shared library (`libexec.so`) that intercepts `exec*` calls. Transparent to the build system. Does not work with statically linked build tools.
+- **Wrapper** (default on macOS and Windows): Creates wrapper executables in a `.bear/` directory and prepends it to `PATH`. Requires the build system to respect `CC`/`CXX` environment variables or `PATH` for compiler lookup.
 
-    cd ~/build64;
-    cmake -DCMAKE_C_COMPILER_ARG1="-m64" -DENABLE_MULTILIB=ON -DCMAKE_INSTALL_LIBDIR=lib/x86_64-linux-gnu "$BEAR_SOURCE_DIR"
-    make all -j8
-    make install
+To force wrapper mode (useful when preload does not work):
 
-This way the 64 bit install will overwrite the 32 binaries, but the necessary `libexec.so` will have both the 32 and 64 bit versions, because of the different installation paths.
+```yaml
+schema: "4.1"
+intercept:
+  mode: wrapper
+```
 
-# Compiler Wrappers
+## Build tools
 
-Compiler wrappers are programs which are behaving like a compiler and are executing a real C/C++ compiler. The real compiler might be called with different command line arguments. (The challenge here is to output either the wrapper call or the real compiler call, but not both.)
+Bear is build-tool independent, but some build systems deserve special mention.
 
-The supported/recognized wrappers are:
+### CMake
 
-* [distcc](http://distcc.org/)
-* [ccache](https://ccache.dev/)
-* MPI (The output contains the real compiler call.)
-  * [OpenMPI](https://www.open-mpi.org/)
-  * [MPICH](https://www.mpich.org/)
-* [CUDA](https://docs.nvidia.com/cuda/cuda-compiler-driver-nvcc/index.html) (The output contains the wrapper call)
+CMake generates a compilation database natively. You do not need Bear:
 
-# OS support
+```
+cmake -DCMAKE_EXPORT_COMPILE_COMMANDS=ON ..
+```
 
-## Linux
+### Meson / Bazel
 
-Supported. (Check for distribution [packages](https://repology.org/project/bear/versions).)
+These build systems also support compilation database generation natively. Prefer their built-in support over Bear.
 
-## FreeBSD
+### Statically linked build tools
 
-Supported. (Check for distribution [package](https://www.freshports.org/devel/bear/).)
+If the build tool is a static binary, the dynamic linker is not involved, so preload mode cannot intercept anything. Use wrapper mode instead:
 
-## OSX
+```yaml
+schema: "4.1"
+intercept:
+  mode: wrapper
+```
 
-Supported. (Check for distribution [package](https://formulae.brew.sh/formula/bear).)
+The build system must respect `CC`/`CXX` environment variables for this to work.
 
-## Windows
+**Example**: Go projects using [cgo](https://pkg.go.dev/cmd/cgo) require wrapper mode because Go tooling is statically linked:
 
-Not yet supported. (Contact me if you want to develop this.)
+```yaml
+schema: "4.1"
+intercept:
+  mode: wrapper
+```
 
-## AIX
+```
+bear -c bear.yml -- go build .
+```
 
-Not yet supported. (Contact me if you want to develop this.)
+## OS support
 
-## Solaris
-
-Not yet supported. (Contact me if you want to develop this.)
-
-# Build tools
-
-Bear is build tool independent. But there are build systems which are problematic
-or does not require to use Bear to produce the compilation database.
-
-## Bazel
-
-The two main constraints to intercept compiler execution from bazel builds are:
-bazel runs a daemon which runs the compilations, and it creates an isolated
-environment to run the compiler. These problems are not just hard to circumvent,
-but the workaround would not be stable to support it by this tool.
-
-The good news is: there are extensions for bazel to generate the compilation
-database.
-
-## CMake
-
-CMake creates compilation database out of the box. You don't need to use Bear
-for that. Just pass `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` flag when you call
-`cmake`.
-
-## Statically linked build-tool/compiler
-
-Bear uses the dynamic linker to work. This implies that, if the build tool is a
-static binary, the dynamic linker will not be involved, so Bear's intercept
-logic is not called. The result is that tool executions are not logged and an
-empty output file will be created.
- 
-To work around this, use `--force-wrapper` to use compiler wrappers so that
-static build tool calls _can_ be detected. Note that this requires the build
-system to respect the `CC` and `CXX` environment variables when selecting the
-compiler.
-
-When building Go projects on linux, for example, the tooling is built as static
-binaries. So, to use `bear` in projects using
-[cgo](https://pkg.go.dev/cmd/cgo), you'll want to use a command like `bear
---force-wrapper -- go build .`.
+| Platform | Status | Notes |
+|---|---|---|
+| Linux | Supported | Both preload and wrapper modes |
+| macOS | Supported | Wrapper mode by default (SIP blocks preload). See [Platform notes](Platform-Notes). |
+| FreeBSD | Supported | |
+| OpenBSD | Supported | |
+| NetBSD | Supported | |
+| DragonFly BSD | Supported | |
+| Windows (MSYS2) | Experimental | Wrapper mode only. See [Platform notes](Platform-Notes). |

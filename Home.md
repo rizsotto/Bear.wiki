@@ -1,19 +1,28 @@
-Bear is a project, which includes multiple tools, to create insights of a software build process.
+Bear is a tool that generates a [JSON compilation database](https://clang.llvm.org/docs/JSONCompilationDatabase.html) for Clang tooling.
 
-The primary tool of this project is also called `bear`, which generates [JSON compilation database](https://clang.llvm.org/docs/JSONCompilationDatabase.html) from the intercepted commands. Other tools of the project are aiming to give more generic information about the build process.
+It captures compiler invocations during the build process and writes `compile_commands.json`, which describes how each translation unit is compiled. Tools like `clangd`, `clang-tidy`, and other Clang-based analysis tools use this file to understand your project's build configuration.
 
-## Bear usage pages:
+## Quick start
 
-* [Cross compilers](https://github.com/rizsotto/Bear/wiki/Usage#cross-compilers)
-* [Multilib](https://github.com/rizsotto/Bear/wiki/Usage#multilib-issues) (mixed 32bit and 64bit compilations)
-* [Compiler wrappers](https://github.com/rizsotto/Bear/wiki/Usage#compiler-wrappers) (ccache, distcc, mpi, etc..)
-* [OS specific notes](https://github.com/rizsotto/Bear/wiki/Usage#os-support)
-* [Build tool specific notes](https://github.com/rizsotto/Bear/wiki/Usage#build-tools)
-* [Troubleshooting](https://github.com/rizsotto/Bear/wiki/Troubleshooting)
+```
+bear -- <your-build-command>
+```
 
-## Project pages:
+## User guide
 
-* [Roadmap](https://github.com/rizsotto/Bear/wiki/Roadmap) is a high level description of the functionalities implemented in past and future versions.
-* [Features](https://github.com/rizsotto/Bear/wiki/Features) is a summary of the existing and planned features.
-* Contribution guidelines
-* [Release process](https://github.com/rizsotto/Bear/wiki/Release-process)
+* [Installation](Installation) - packages and building from source
+* [Usage](Usage) - basic usage, examples, limitations
+* [Configuration](Configuration) - YAML config file reference
+* [Platform notes](Platform-Notes) - macOS, Windows, WSL2, Docker, BSD
+* [How it works](How-It-Works) - architecture and internals
+* [Troubleshooting](Troubleshooting) - common problems and solutions
+* [FAQ](FAQ) - frequently asked questions
+* [Migrating from 3.x](Migration-from-3.x) - what changed in 4.x
+
+## Project
+
+* [Roadmap](Roadmap)
+* [Features](Features)
+* [Packaging](Packaging) - guide for distribution maintainers
+* [Release process](Release-process)
+* [Contributing](https://github.com/rizsotto/Bear/blob/master/CONTRIBUTING.md)
