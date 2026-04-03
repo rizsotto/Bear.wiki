@@ -9,6 +9,7 @@
 
 **Understanding Bear**
 * [How it works](How-It-Works)
+* [Supported compilers](Supported-Compilers)
 * [Migrating from 3.x](Migration-from-3.x)
 
 **Project**

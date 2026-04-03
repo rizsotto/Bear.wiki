@@ -6,11 +6,33 @@ This is the most common problem. See [Troubleshooting: The output is empty](Trou
 
 The short version: clean your build (`make clean`) and re-run with Bear. If still empty, check that your compiler is recognized and that you are using the right interception mode.
 
+## Which compilers does Bear recognize?
+
+Bear recognizes the following compiler families by executable filename, including
+versioned variants (e.g. `gcc-11`, `clang-17`) and cross-compilation prefixes
+(e.g. `arm-linux-gnueabihf-gcc`) where applicable:
+
+| Compiler | Executables | Flag style |
+|----------|-------------|------------|
+| GCC | `gcc`, `g++`, `cc`, `c++`, `gfortran`, `f95` | `-flag` |
+| Clang | `clang`, `clang++` | `-flag` |
+| MSVC | `cl` | `/flag` |
+| clang-cl | `clang-cl` | `/flag` and `-flag` |
+| Intel C/C++ | `icx`, `icpx`, `icc`, `icpc` | `-flag` |
+| Intel Fortran | `ifort`, `ifx` | `-flag` |
+| NVIDIA CUDA | `nvcc` | `-flag` |
+| NVIDIA HPC SDK | `nvc`, `nvc++`, `nvfortran`, `pgcc`, `pgc++`, `pgfortran` | `-flag` |
+| Flang | `flang`, `flang-new` | `-flag` |
+| ARM Compiler 6 | `armclang`, `armclang++` | `-flag` |
+| IBM Open XL | `ibm-clang`, `ibm-clang++`, `xlclang`, `xlclang++` | `-flag` |
+| Cray Fortran | `crayftn`, `ftn` | `-flag` |
+| Wrappers | `ccache`, `distcc`, `sccache` | (transparent) |
+
 ## Why does Bear not recognize my compiler?
 
-Bear matches compiler executables by filename. It recognizes `gcc`, `g++`, `clang`, `clang++`, `gfortran`, `nvcc`, and common variants (versioned, cross-compilation prefixes).
-
-If your compiler has a non-standard name, add it to a [configuration file](Configuration):
+Bear matches compiler executables by filename. If your compiler has a non-standard
+name or is a renamed version of a known compiler, add it to a
+[configuration file](Configuration):
 
 ```yaml
 schema: "4.1"

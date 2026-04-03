@@ -42,8 +42,14 @@ Bear recognizes compilers by filename pattern matching:
 
 * GCC family: `gcc`, `g++`, `cc`, `c++`, including versioned and cross-prefixed variants (since 0.3)
 * Clang family: `clang`, `clang++` (since 0.3)
-* Fortran: `gfortran`, `flang`, `ifort`, `ifx`, `crayftn`, `ftn` (since 2.4.2)
+* Fortran: `gfortran`, `flang`, `flang-new`, `ifort`, `ifx`, `crayftn`, `ftn` (since 2.4.2)
 * CUDA: `nvcc` (since 2.4.3)
+* MSVC: `cl` (since 4.2)
+* clang-cl: `clang-cl` (since 4.2)
+* Intel C/C++: `icx`, `icpx`, `icc`, `icpc` (since 4.2)
+* NVIDIA HPC SDK: `nvc`, `nvc++`, `nvfortran`, `pgcc`, `pgc++`, `pgfortran` (since 4.2)
+* ARM Compiler 6: `armclang`, `armclang++` (since 4.2)
+* IBM Open XL: `ibm-clang`, `ibm-clang++`, `xlclang`, `xlclang++` (since 4.2)
 
 ### Compiler wrappers
 
