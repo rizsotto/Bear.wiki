@@ -10,7 +10,30 @@ Pass a config file explicitly:
 bear -c bear.yml -- make
 ```
 
-If no `-c` flag is given, Bear searches for `bear.yml` in standard locations. If no file is found, built-in defaults are used.
+If no `-c` flag is given, Bear searches for `bear.yml` in the [locations listed below](#file-locations). If no file is found, built-in defaults are used.
+
+## File locations
+
+Bear probes the following paths in order. The first existing `bear.yml` is loaded; remaining locations are not consulted.
+
+1. `./bear.yml` - the current working directory.
+
+**Unix (Linux, macOS, BSD):**
+
+2. `$XDG_CONFIG_HOME/bear.yml`, `$XDG_CONFIG_HOME/Bear/bear.yml` - when `$XDG_CONFIG_HOME` is set.
+3. `$HOME/.config/bear.yml`, `$HOME/.config/Bear/bear.yml` - when `$XDG_CONFIG_HOME` is unset.
+
+**Windows:**
+
+2. `%LOCALAPPDATA%\bear.yml`, `%LOCALAPPDATA%\Bear\bear.yml` - when `%LOCALAPPDATA%` is set.
+3. `%APPDATA%\bear.yml`, `%APPDATA%\Bear\bear.yml` - when `%APPDATA%` is set.
+
+> **Migrating from Bear 4.1.2 or earlier:** the resolver was rewritten in 4.1.3 and two paths are no longer probed.
+>
+> - On macOS, move config from `~/Library/Application Support/bear.yml` (or `.../com.github.rizsotto.Bear/bear.yml`) to `~/.config/bear.yml`.
+> - On Windows, move config from `%LOCALAPPDATA%\rizsotto\Bear\config\bear.yml` (or `%APPDATA%\...`) to `%LOCALAPPDATA%\Bear\bear.yml` (or `%APPDATA%\Bear\bear.yml`).
+>
+> Linux behavior is unchanged.
 
 ## Schema
 
