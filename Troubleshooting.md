@@ -120,6 +120,34 @@ ERROR: ld.so: object '...libexec.so' from LD_PRELOAD cannot be preloaded: ignore
 
 The preload library (`libexec.so`) is not at the expected path. Bear locates it relative to the `bear-driver` executable. See [Platform notes](Platform-Notes#linux) for how to fix this.
 
+### GLIBC version errors in cross-compilation
+
+```
+.../libexec.so: version `GLIBC_2.33' not found (required by .../libexec.so)
+```
+
+When the build runs compilers from a cross-compilation SDK, this means Bear's preload library was built against a newer glibc than the SDK toolchain provides. The dynamic linker still loads `libexec.so` into the compiler process (the architecture matches, so this is not the "wrong ELF class" case), but the SDK sysroot's libc does not provide the symbol version the library needs, so the intercepted compiler invocation fails and that command is not recorded.
+
+The library must be ABI-compatible not only with the host system but also with the libc the intercepted compiler process loads from the SDK sysroot.
+
+Compare the highest glibc version Bear's library requires against the highest the SDK's libc provides:
+
+```sh
+# Highest glibc version Bear's preload library requires
+strings <prefix>/libexec/bear/lib/libexec.so | grep -oE 'GLIBC_[0-9.]+' | sort -V | tail -1
+
+# Highest glibc version the SDK toolchain libc provides
+strings /path/to/sdk/sysroot/lib/libc.so.6 | grep -oE 'GLIBC_[0-9.]+' | sort -V | tail -1
+```
+
+If `objdump` is available, it reports the requirements more precisely:
+
+```sh
+objdump -T <prefix>/libexec/bear/lib/libexec.so | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail
+```
+
+If the version the library requires is newer than the SDK's libc provides, build (or obtain) a Bear linked against a glibc no newer than the SDK's, and use that build for the cross-compilation. Building on a host whose glibc matches or is older than the SDK's libc avoids the mismatch.
+
 ## Getting help
 
 1. Run with `RUST_LOG=debug` and read the output
